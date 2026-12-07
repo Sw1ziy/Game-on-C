@@ -32,6 +32,7 @@ typedef struct{
 typedef enum{
     PAUSE_CONTINUE,
     PAUSE_RESTART,
+    PAUSE_BACK_TO_MENU,
     PAUSE_EXIT
 } PauseAction;
 
@@ -53,6 +54,9 @@ void setup_controls(){
 }
 
 void draw_logo(char *logo, int row, int logo_x){
+    if (row < 0) {
+        row = 0;
+    }
     int col = logo_x;
 
     for(int i = 0; logo[i] != '\0'; i++){
@@ -108,7 +112,7 @@ void about_screen(){
     attroff(COLOR_PAIR(PAIR_TEXT));
     addstr(" Quit during play");
 
-    mvaddstr(LINES - 1, 0, "Version Beta: 1.8.3");
+    mvaddstr(LINES - 1, 0, "Version Beta: 1.8.4");
 
     refresh();
 
@@ -118,7 +122,7 @@ void about_screen(){
     }
 }
 
-bool load_start_screen(){
+bool load_start_screen(bool show_loading){
     char *logo =
         "      _____          ____   _________________       _____   ____         ____      _____\n"
         " ___|\\     \\    ____|\\   \\ /                 \\ ____|\\    \\ |    |       |    | ___|\\    \\\n"
@@ -133,45 +137,46 @@ bool load_start_screen(){
         "  \\(    )/      \\(      )/      \\(              )/           \\(    )/     \\(    \\(\n"
         "   '    '        '      '        '              '             '    '       '     '\n";
 
-    int logo_y = (LINES - 15) / 2;
+    if (show_loading) {
+        int logo_y = (LINES - 15) / 2;
 
-    erase();
-    draw_logo(logo, logo_y, (COLS - 91) / 2);
+        erase();
+        draw_logo(logo, logo_y - 4, (COLS - 91) / 2);
 
-    int bar_width = 40;
-    int bar_x = (COLS - bar_width - 2) / 2;
-    int bar_y = logo_y + 13;
-    int percent_x = (COLS - 4) / 2;
+        int bar_width = 40;
+        int bar_x = (COLS - bar_width - 2) / 2 - 1;
+        int bar_y = logo_y + 13;
+        int percent_x = (COLS - 4) / 2 - 1;
 
-    mvaddch(bar_y, bar_x, '[');
-    mvaddch(bar_y, bar_x + bar_width + 1, ']');
+        mvaddch(bar_y, bar_x, '[');
+        mvaddch(bar_y, bar_x + bar_width + 1, ']');
 
-    for(int percent = 0; percent <= 100; percent++){
-        for(int i = 0; i < bar_width; i++){
-            if (i < bar_width * percent / 100) {
-                mvaddch(bar_y, bar_x + 1 + i, '#' | COLOR_PAIR(PAIR_BAR));
+        for(int percent = 0; percent <= 100; percent++){
+            for(int i = 0; i < bar_width; i++){
+                if (i < bar_width * percent / 100) {
+                    mvaddch(bar_y, bar_x + 1 + i, '#' | COLOR_PAIR(PAIR_BAR));
+                } else {
+                    mvaddch(bar_y, bar_x + 1 + i, ' ');
+                }
+            }
+
+            mvprintw(bar_y + 1, percent_x, "%3d%%", percent);
+            refresh();
+
+            if(percent < 100){
+                napms(40);
+            }
+        }
+
+        for (int frame = 0; frame < 6; frame++) {
+            if (frame % 2 == 0) {
+                mvaddstr(bar_y + 1, percent_x, "100%");
             } else {
-                mvaddch(bar_y, bar_x + 1 + i, ' ');
-            }   
+                mvaddstr(bar_y + 1, percent_x, "    ");
+            }
+            refresh();
+            napms(250);
         }
-
-        mvprintw(bar_y + 1, percent_x, "%3d%%", percent);
-
-        refresh();
-
-        if(percent < 100){
-            napms(40);
-        }
-    }
-
-    for (int frame = 0; frame < 6; frame++) {
-        if (frame % 2 == 0) {
-            mvaddstr(bar_y + 1, percent_x, "100%");
-        } else {
-            mvaddstr(bar_y + 1, percent_x, "    ");
-        }
-        refresh();
-        napms(250);
     }
 
     int selected = 0;
@@ -179,12 +184,15 @@ bool load_start_screen(){
 
     timeout(-1);
     while (1) {
-        logo_y = (LINES - 15) / 2;
-        int menu_y = logo_y + 13;
-        int menu_x = (COLS - 12) / 2;
+        int logo_y = (LINES - 15) / 2;
+        int menu_y = logo_y + 10;
+        if (menu_y < 12) {
+            menu_y = 12;
+        }
+        int menu_x = (COLS - 12) / 2 - 3;
 
         erase();
-        draw_logo(logo, logo_y, (COLS - 91) / 2);
+        draw_logo(logo, logo_y - 4, (COLS - 91) / 2);
         mvaddstr(menu_y, menu_x + 2, "START");
         mvaddstr(menu_y + 1, menu_x + 2, "ABOUT GAME");
         mvaddstr(menu_y + 2, menu_x + 2, "EXIT");
@@ -476,20 +484,30 @@ void draw_game(int x, int y, char bat, int level, int collected, Levels *data){
     refresh();
 }
 
-PauseAction pause_screen() {
+PauseAction pause_screen(){
     PauseAction selected = PAUSE_CONTINUE;
     int key;
 
     timeout(-1);
     while (1) {
-        int menu_y = (LINES - 5) / 2;
+        int menu_y = (LINES - 6) / 2;
         int menu_x = (COLS - 14) / 2;
 
         erase();
+
+        char *logo_for_pause =
+        " ___  ___ _____ ___ _    ___ ___\n"
+        "| _ )| __|_   _| __| |  |_ _| _ \\\n"
+        "| _ \\| _|  | | | _|| |__ | ||  _/\n"
+        "|___/|___| |_| |_| |____|___|_|";
+
+        draw_logo(logo_for_pause, menu_y - 5, (COLS - 33) / 2);
+
         mvaddstr(menu_y, (COLS - 6) / 2, "PAUSED");
         mvaddstr(menu_y + 2, menu_x + 2, "CONTINUE");
         mvaddstr(menu_y + 3, menu_x + 2, "RESTART GAME");
-        mvaddstr(menu_y + 4, menu_x + 2, "EXIT");
+        mvaddstr(menu_y + 4, menu_x + 2, "BACK TO MENU");
+        mvaddstr(menu_y + 5, menu_x + 2, "EXIT");
         mvaddch(menu_y + 2 + selected, menu_x, '>');
         refresh();
 
@@ -587,8 +605,10 @@ PauseAction start_game(){
             y = move_player_y(x, y, gravity, &current_level);
         }
 
+        
         bool hit_hazard = current_level.map[y][x] == '#';
-        bool at_exit = x == current_level.exit_x && y == current_level.exit_y;
+        bool at_exit = x == current_level.exit_x && 
+                       y == current_level.exit_y;
         
         if (!hit_hazard) {
             collected += moth_collected(current_level.moth, current_level.moth_count, x, y);
@@ -659,10 +679,15 @@ int main(){
     curs_set(0);
     setup_controls();
 
-    if (load_start_screen()) {
+    bool show_loading = true;
+    while (load_start_screen(show_loading)) {
+        show_loading = false;
         PauseAction result = start_game();
         while (result == PAUSE_RESTART) {
             result = start_game();
+        }
+        if (result != PAUSE_BACK_TO_MENU) {
+            break;
         }
     }
 
