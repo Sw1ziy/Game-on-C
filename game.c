@@ -70,13 +70,16 @@ void draw_logo(char *logo, int row, int logo_x){
     }
 }
 
-void about_screen(){
-    char *logo_for_menu =
+void draw_small_logo(int row){
+    char *logo =
         " ___  ___ _____ ___ _    ___ ___\n"
         "| _ )| __|_   _| __| |  |_ _| _ \\\n"
         "| _ \\| _|  | | | _|| |__ | ||  _/\n"
         "|___/|___| |_| |_| |____|___|_|";
-        
+    draw_logo(logo, row, (COLS - 33) / 2);
+}
+
+void about_screen(){
     char *description = "Help the bat escape the cave and collect moths.";
     
     int row = LINES / 2 - 4;
@@ -88,7 +91,7 @@ void about_screen(){
     }
 
     erase();
-    draw_logo(logo_for_menu, row - 5, (COLS - 33) / 2);
+    draw_small_logo(row - 5);
     mvaddstr(row, (COLS - 10) / 2, "ABOUT GAME");
     mvaddstr(row + 2, col, description);
     
@@ -112,7 +115,7 @@ void about_screen(){
     attroff(COLOR_PAIR(PAIR_TEXT));
     addstr(" Quit during play");
 
-    mvaddstr(LINES - 1, 0, "Version Beta: 1.8.4");
+    mvaddstr(LINES - 1, 0, "Version Beta: 1.8.5");
 
     refresh();
 
@@ -122,7 +125,7 @@ void about_screen(){
     }
 }
 
-bool load_start_screen(bool show_loading){
+void draw_big_logo(int row){
     char *logo =
         "      _____          ____   _________________       _____   ____         ____      _____\n"
         " ___|\\     \\    ____|\\   \\ /                 \\ ____|\\    \\ |    |       |    | ___|\\    \\\n"
@@ -136,49 +139,52 @@ bool load_start_screen(bool show_loading){
         "|____|_____|/ |____|  |____|  |____|          |____|       |____|_____|/|____||____|\n"
         "  \\(    )/      \\(      )/      \\(              )/           \\(    )/     \\(    \\(\n"
         "   '    '        '      '        '              '             '    '       '     '\n";
+    draw_logo(logo, row, (COLS - 91) / 2);
+}
 
-    if (show_loading) {
-        int logo_y = (LINES - 15) / 2;
+void load_start_screen(){
+    int logo_y = (LINES - 15) / 2;
 
-        erase();
-        draw_logo(logo, logo_y - 4, (COLS - 91) / 2);
+    erase();
+    draw_big_logo(logo_y - 4);
 
-        int bar_width = 40;
-        int bar_x = (COLS - bar_width - 2) / 2 - 1;
-        int bar_y = logo_y + 13;
-        int percent_x = (COLS - 4) / 2 - 1;
+    int bar_width = 40;
+    int bar_x = (COLS - bar_width - 2) / 2 - 1;
+    int bar_y = logo_y + 13;
+    int percent_x = (COLS - 4) / 2 - 1;
 
-        mvaddch(bar_y, bar_x, '[');
-        mvaddch(bar_y, bar_x + bar_width + 1, ']');
+    mvaddch(bar_y, bar_x, '[');
+    mvaddch(bar_y, bar_x + bar_width + 1, ']');
 
-        for(int percent = 0; percent <= 100; percent++){
-            for(int i = 0; i < bar_width; i++){
-                if (i < bar_width * percent / 100) {
-                    mvaddch(bar_y, bar_x + 1 + i, '#' | COLOR_PAIR(PAIR_BAR));
-                } else {
-                    mvaddch(bar_y, bar_x + 1 + i, ' ');
-                }
-            }
-
-            mvprintw(bar_y + 1, percent_x, "%3d%%", percent);
-            refresh();
-
-            if(percent < 100){
-                napms(40);
+    for(int percent = 0; percent <= 100; percent++){
+        for(int i = 0; i < bar_width; i++){
+            if (i < bar_width * percent / 100) {
+                mvaddch(bar_y, bar_x + 1 + i, '#' | COLOR_PAIR(PAIR_BAR));
+            } else {
+                mvaddch(bar_y, bar_x + 1 + i, ' ');
             }
         }
 
-        for (int frame = 0; frame < 6; frame++) {
-            if (frame % 2 == 0) {
-                mvaddstr(bar_y + 1, percent_x, "100%");
-            } else {
-                mvaddstr(bar_y + 1, percent_x, "    ");
-            }
-            refresh();
-            napms(250);
+        mvprintw(bar_y + 1, percent_x, "%3d%%", percent);
+        refresh();
+
+        if(percent < 100){
+            napms(40);
         }
     }
 
+    for (int frame = 0; frame < 6; frame++) {
+        if (frame % 2 == 0) {
+            mvaddstr(bar_y + 1, percent_x, "100%");
+        } else {
+            mvaddstr(bar_y + 1, percent_x, "    ");
+        }
+        refresh();
+        napms(250);
+    }
+}
+
+bool main_menu(){
     int selected = 0;
     int key;
 
@@ -192,7 +198,7 @@ bool load_start_screen(bool show_loading){
         int menu_x = (COLS - 12) / 2 - 3;
 
         erase();
-        draw_logo(logo, logo_y - 4, (COLS - 91) / 2);
+        draw_big_logo(logo_y - 4);
         mvaddstr(menu_y, menu_x + 2, "START");
         mvaddstr(menu_y + 1, menu_x + 2, "ABOUT GAME");
         mvaddstr(menu_y + 2, menu_x + 2, "EXIT");
@@ -494,15 +500,7 @@ PauseAction pause_screen(){
         int menu_x = (COLS - 14) / 2;
 
         erase();
-
-        char *logo_for_pause =
-        " ___  ___ _____ ___ _    ___ ___\n"
-        "| _ )| __|_   _| __| |  |_ _| _ \\\n"
-        "| _ \\| _|  | | | _|| |__ | ||  _/\n"
-        "|___/|___| |_| |_| |____|___|_|";
-
-        draw_logo(logo_for_pause, menu_y - 5, (COLS - 33) / 2);
-
+        draw_small_logo(menu_y - 5);
         mvaddstr(menu_y, (COLS - 6) / 2, "PAUSED");
         mvaddstr(menu_y + 2, menu_x + 2, "CONTINUE");
         mvaddstr(menu_y + 3, menu_x + 2, "RESTART GAME");
@@ -528,14 +526,46 @@ PauseAction pause_screen(){
     return selected;
 }
 
-void win_screen(int level, bool has_next_level){
+PauseAction victory_screen(){
+    PauseAction selected = PAUSE_RESTART;
+    int key;
+
+    timeout(-1);
+    while (1) {
+        int menu_y = (LINES - 6) / 2;
+        int menu_x = (COLS - 14) / 2 - 1;
+
+        erase();
+        draw_small_logo(menu_y - 5);
+        mvaddstr(menu_y, (COLS - 8) / 2, "YOU WIN!");
+        mvaddstr(menu_y + 2, menu_x + 2, "RESTART GAME");
+        mvaddstr(menu_y + 3, menu_x + 2, "BACK TO MENU");
+        mvaddstr(menu_y + 4, menu_x + 2, "EXIT");
+        mvaddch(menu_y + 2 + selected - PAUSE_RESTART, menu_x, '>');
+        refresh();
+
+        key = getch();
+        if (key == KEY_UP && selected > PAUSE_RESTART) {
+            selected--;
+        } else if (key == KEY_DOWN && selected < PAUSE_EXIT) {
+            selected++;
+        } else if (key == '\n' || key == KEY_ENTER || key == ERR) {
+            break;
+        }
+    }
+
+    timeout(0);
+    if (key == ERR) {
+        return PAUSE_EXIT;
+    }
+    return selected;
+}
+
+void win_screen(int level){
     char *message = "Level Complete!";
     char *prompt = "Press Enter";
 
-    if (!has_next_level) {
-        message = "You Win!";
-        prompt = "Press Enter to exit";
-    } else if (level == 3) {
+    if (level == 3) {
         message = "Secret Level Unlocked!";
         prompt = "Press Enter to play";
     }
@@ -616,18 +646,18 @@ PauseAction start_game(){
 
         if (at_exit) {
             total_collected += collected;
-            
             bool has_next_level;
+
             if (level < 3) {
                 has_next_level = true;
             } else {
                 has_next_level = secret_level(level, total_collected);
             }
 
-            win_screen(level, has_next_level);
             if (!has_next_level) {
-                break;
+                return victory_screen();
             }
+            win_screen(level);
             level++;
         }
 
@@ -679,9 +709,8 @@ int main(){
     curs_set(0);
     setup_controls();
 
-    bool show_loading = true;
-    while (load_start_screen(show_loading)) {
-        show_loading = false;
+    load_start_screen();
+    while (main_menu()) {
         PauseAction result = start_game();
         while (result == PAUSE_RESTART) {
             result = start_game();
